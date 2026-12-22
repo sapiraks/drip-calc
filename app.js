@@ -1,6 +1,8 @@
-import { DRUGS, CARDS } from './drugs.js';
+import { DRUGS } from './drugs.js';
+import { loadIndex, savedKey, unlock, pageUrl } from './protocols.js';
 import { dose, concentration, needsWeight, parseNum, rangeStatus, format, heparinAdjust, heparinStart } from './calc.js';
 
+const INDEX = await loadIndex();
 const main = document.getElementById('main');
 const title = document.getElementById('title');
 const back = document.getElementById('back');
@@ -43,6 +45,7 @@ function segmented(label, options, selected, onPick) {
 
 // A new patient must never inherit numbers: going back to the list discards them.
 function home() {
+  dropPages();
   header('CICU Drips', false);
   const row = (item, open, pending) => el('button', { type: 'button', className: 'item', onclick: () => open(item) },
     el('bdi', { dir: 'ltr' }, item.name), pending ? el('span', { className: 'tag' }, 'ממתין לאישור') : null);
@@ -51,21 +54,63 @@ function home() {
     el('div', { className: 'group' }, 'עירוי: חישוב מינון'),
     ...[...DRUGS].sort(byName).map((d) => row(d, calculator, d.pending)),
     el('div', { className: 'group' }, 'מידע בלבד'),
-    ...[...CARDS].sort(byName).map((c) => row(c, card, false)),
+    ...(INDEX ? INDEX.docs.map((d) => row(d, protocol, false)) : [el('div', { className: 'note' }, 'לא נטען. נדרש אינטרנט בפעם הראשונה')]),
   );
 }
 
 const dateLine = (item) => el('div', { className: 'note' }, item.date ? `פרוטוקול מיום ${item.date}` : 'בפרוטוקול לא מצוין תאריך');
 
-function card(item) {
+let view = 0; // bumps on every screen change, so a slow page never lands on another screen
+function dropPages() {
+  view += 1;
+  main.querySelectorAll('img.page').forEach((img) => URL.revokeObjectURL(img.src));
+}
+
+async function protocol(doc) {
   history.pushState({}, '');
-  header(item.name, true);
-  main.replaceChildren(el('ul', { className: 'card' }, ...item.lines.map((l) => el('li', {}, ...mixed(l)))), dateLine(item));
+  header(doc.name, true);
+  dropPages();
+  const mine = view;
+  const say = (text) => el('div', { className: 'note', role: 'status' }, text);
+  main.replaceChildren(say('טוען...'));
+
+  async function show(key) {
+    main.replaceChildren(say('טוען...'));
+    try {
+      for (const [i, file] of doc.pages.entries()) {
+        const src = await pageUrl(key, file);
+        if (mine !== view) return URL.revokeObjectURL(src);
+        if (i === 0) main.replaceChildren();
+        main.append(el('img', { className: 'page', src, alt: `${doc.name} ${i + 1}` }));
+      }
+    } catch {
+      if (mine === view) main.append(say('לא הצלחתי לטעון את הדף. בדוק אינטרנט ונסה שוב'));
+    }
+  }
+
+  const key = await savedKey(INDEX);
+  if (mine !== view) return;
+  if (key) return show(key);
+
+  const input = el('input', { type: 'password', autocomplete: 'current-password', autocapitalize: 'none', dir: 'ltr', 'aria-label': 'סיסמת היחידה' });
+  const error = say('');
+  const form = el('form', { className: 'lock' }, el('span', { className: 'lbl' }, 'סיסמת היחידה (פעם אחת בטלפון הזה)'), input,
+    el('button', { type: 'submit' }, 'פתח'), error);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    error.textContent = 'בודק...';
+    const opened = await unlock(INDEX, input.value);
+    if (mine !== view) return;
+    if (opened) return show(opened);
+    error.textContent = 'סיסמה שגויה';
+  });
+  main.replaceChildren(form);
 }
 
 function calculator(drug) {
   history.pushState({}, '');
   header(drug.name, true);
+  dropPages();
 
   // More than one bag: nothing is preselected, the nurse has to choose what actually hangs.
   const lines = [...new Set(drug.preps.map((p) => p.line).filter(Boolean))];

@@ -1,9 +1,13 @@
 // Network first, so a corrected dose reaches phones as soon as they are online. Cache is only for no signal.
-const CACHE = 'iccu-v7';
-const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'calc.js', 'drugs.js', 'manifest.webmanifest', 'icon-180-red.png', 'icon-192-red.png', 'icon-512-red.png'];
+const CACHE = 'iccu-v8';
+const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'calc.js', 'drugs.js', 'protocols.js', 'manifest.webmanifest', 'icon-180-red.png', 'icon-192-red.png', 'icon-512-red.png'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(async (c) => {
+    await c.addAll(FILES);
+    const index = await (await fetch('docs/index.json', { cache: 'no-cache' })).json();
+    await c.addAll(['docs/index.json', ...index.docs.flatMap((d) => d.pages.map((p) => `docs/${p}`))]);
+  }).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
