@@ -160,7 +160,8 @@ function calculator(drug) {
       r.capped ? line2('הוגבל ל-10,000 u, המקסימום שהפרוטוקול קובע למנת ההתחלה') : null,
       line2(change, 'big'),
       r.delta === 0 ? null : line2(`קצב חדש: ${cc} cc/h`, 'big'),
-      r.delta === 0 ? null : line2(`${format(cc * concentration(drug, prep) / parseNum(weight.value))} u/kg/h = ${whole(cc * concentration(drug, prep))} u/h`),
+      r.delta === 0 ? null : line2(`לפי הפרוטוקול: ${whole(r.units)} u/h = ${format(r.newUkgh)} u/kg/h`),
+      r.delta === 0 || Math.abs(cc - r.cc) < 1e-9 ? null : line2(`עיגול מ-${Math.round(r.cc * 100) / 100} ל-${cc} cc/h, בפועל ${whole(cc * concentration(drug, prep))} u/h`),
       line2('aPTT חוזר כל 2-4 שעות עד 3 בדיקות יציבות, ואז פעם במשמרת'),
     ].filter(Boolean));
   }

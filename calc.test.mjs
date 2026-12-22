@@ -87,3 +87,9 @@ test('heparin bolus is capped at 10,000 units, and rate never goes below zero', 
   assert.deepEqual([heparinAdjust(30, 18, 150, 500).bolusUnits, heparinAdjust(30, 18, 150, 500).capped], [10000, true]);
   assert.equal(heparinAdjust(300, 2, 70, 500).newUkgh, 0);
 });
+
+test('heparin: 80kg, 2cc/h, aPTT 53 gives exactly 1160 u/h before pump rounding', () => {
+  const r = heparinAdjust(53, 12.5, 80, 500);
+  close(r.units, 1160);
+  close(r.cc, 2.32);
+});
