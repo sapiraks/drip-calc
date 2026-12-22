@@ -37,3 +37,22 @@ export function rangeStatus(drug, value) {
 }
 
 export const format = (v) => (v === null ? '' : String(Number(v.toPrecision(3))));
+
+// Heparin titration by aPTT: protocols/heparin.pdf, table 1. Not for ACT-guided patients (ECMO, Impella, RRT).
+export function apttStep(aptt) {
+  const row = (bolus, delta, stop = 0) => ({ bolus, delta, stop });
+  if (aptt < 35) return row(80, 4);
+  if (aptt < 60) return row(40, 2);
+  if (aptt <= 90) return row(0, 0);
+  if (aptt <= 110) return row(0, -1);
+  if (aptt <= 212) return row(0, -2);
+  return row(0, -3, 60);
+}
+
+// ukgh: the rate running now. conc: u per cc. The protocol's 10,000u maximum is written for the loading bolus.
+export function heparinAdjust(aptt, ukgh, kg, conc) {
+  const step = apttStep(aptt);
+  const newUkgh = Math.max(0, ukgh + step.delta);
+  const bolus = step.bolus * kg;
+  return { ...step, newUkgh, units: newUkgh * kg, cc: (newUkgh * kg) / conc, bolusUnits: Math.min(bolus, 10000), capped: bolus > 10000 };
+}

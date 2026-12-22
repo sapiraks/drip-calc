@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DRUGS } from './drugs.js';
-import { dose, concentration, parseNum, rangeStatus, format } from './calc.js';
+import { dose, concentration, parseNum, rangeStatus, format, apttStep, heparinAdjust } from './calc.js';
 
 const drug = (id) => DRUGS.find((d) => d.id === id);
 const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-6, `${actual} != ${expected}`);
@@ -65,4 +65,25 @@ test('range status', () => {
 
 test('every drug has a positive concentration and a unit', () => {
   for (const d of DRUGS) for (const p of d.preps) assert.ok(concentration(d, p) > 0 && d.unit, d.id);
+});
+
+// protocols/heparin.pdf, table 1 (aPTT). Each row checked on both of its edges.
+test('heparin aPTT table 1: every row and boundary', () => {
+  const rows = [[20, 80, 4, 0], [34, 80, 4, 0], [35, 40, 2, 0], [59, 40, 2, 0], [60, 0, 0, 0], [90, 0, 0, 0],
+    [91, 0, -1, 0], [110, 0, -1, 0], [111, 0, -2, 0], [212, 0, -2, 0], [213, 0, -3, 60]];
+  for (const [aptt, bolus, delta, stop] of rows) assert.deepEqual(apttStep(aptt), { bolus, delta, stop }, `aPTT ${aptt}`);
+});
+
+test('heparin new rate: 70kg, 25,000u/50cc, 2.52 cc/h (18 u/kg/h)', () => {
+  const r = heparinAdjust(40, 18, 70, 500);
+  assert.equal(r.newUkgh, 20);
+  assert.equal(r.units, 1400);
+  close(r.cc, 2.8);
+  assert.equal(r.bolusUnits, 2800);
+  assert.equal(r.capped, false);
+});
+
+test('heparin bolus is capped at 10,000 units, and rate never goes below zero', () => {
+  assert.deepEqual([heparinAdjust(30, 18, 150, 500).bolusUnits, heparinAdjust(30, 18, 150, 500).capped], [10000, true]);
+  assert.equal(heparinAdjust(300, 2, 70, 500).newUkgh, 0);
 });

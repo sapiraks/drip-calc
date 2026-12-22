@@ -1,5 +1,5 @@
 import { DRUGS, CARDS } from './drugs.js';
-import { dose, concentration, needsWeight, parseNum, rangeStatus, format } from './calc.js';
+import { dose, concentration, needsWeight, parseNum, rangeStatus, format, heparinAdjust } from './calc.js';
 
 const main = document.getElementById('main');
 const title = document.getElementById('title');
@@ -90,6 +90,7 @@ function calculator(drug) {
     else if (key === '.') value = value.includes('.') ? value : `${value || '0'}.`;
     else if (value.length < 6) value = value === '0' ? key : value + key;
     active.value = value;
+    if (aptt && active !== aptt) aptt.value = '';
     update();
   };
   const field = (label, id) => {
@@ -106,6 +107,8 @@ function calculator(drug) {
   };
   const rate = field('קצב ב-cc לשעה', 'rate');
   const weight = needsWeight(drug.unit) ? field('משקל בק"ג', 'weight') : null;
+  const aptt = drug.aptt ? field('aPTT חדש', 'aptt') : null;
+  const advice = drug.aptt ? el('div', { className: 'advice', role: 'status' }) : null;
   const keypad = el('div', { className: 'keys', dir: 'ltr' },
     ...['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'].map((key) =>
       el('button', { type: 'button', 'aria-label': key === '⌫' ? 'מחק' : key, onclick: () => press(key) }, key)));
@@ -137,8 +140,34 @@ function calculator(drug) {
   // The protocol range lives inside the result box, visible before and after typing.
   const range = el('div', { className: 'range' }, ...mixed(drug.rangeText));
 
+  const line2 = (text, cls) => el('div', { className: cls ?? '' }, ...mixed(text));
+  const whole = (n) => Math.round(n).toLocaleString('en-US');
+
+  function advise(value) {
+    if (!advice) return;
+    const lab = parseNum(aptt.value);
+    advice.hidden = lab === null;
+    if (lab === null) return;
+    if (value === null) return advice.replaceChildren(line2('כדי לקבל הנחיה: בחר מהול, הזן משקל וקצב נוכחי'));
+    if (lab < 10) return advice.replaceChildren(line2('בדוק את ערך ה-aPTT'));
+    const r = heparinAdjust(lab, value, parseNum(weight.value), concentration(drug, prep));
+    const cc = Math.round(r.cc * 10) / 10;
+    const change = r.delta === 0 ? 'ללא שינוי' : `${r.delta > 0 ? 'העלה' : 'הורד'} ב-${Math.abs(r.delta)} u/kg/h`;
+    advice.className = `advice ${r.delta === 0 ? 'ok' : r.stop ? 'over' : 'high'}`;
+    advice.replaceChildren(...[
+      r.stop ? line2(`עצור את העירוי ל-${r.stop} דקות, ואז:`, 'big') : null,
+      r.bolus ? line2(`בולוס ${whole(r.bolusUnits)} u (${r.bolus} u/kg)`, 'big') : null,
+      r.capped ? line2('הוגבל ל-10,000 u, המקסימום שהפרוטוקול קובע למנת ההתחלה') : null,
+      line2(change, 'big'),
+      r.delta === 0 ? null : line2(`קצב חדש: ${cc} cc/h`, 'big'),
+      r.delta === 0 ? null : line2(`${format(cc * concentration(drug, prep) / parseNum(weight.value))} u/kg/h = ${whole(cc * concentration(drug, prep))} u/h`),
+      line2('aPTT חוזר כל 2-4 שעות עד 3 בדיקות יציבות, ואז פעם במשמרת'),
+    ].filter(Boolean));
+  }
+
   function update() {
     const value = prep ? dose(drug, prep, rate.value, weight?.value) : null;
+    advise(value);
     if (value === null) {
       result.className = 'res';
       result.replaceChildren(el('div', { className: 'hint' }, missing()), el('div', { className: 'u num' }, drug.unit), range);
@@ -149,9 +178,9 @@ function calculator(drug) {
     const kg = weight ? parseNum(weight.value) : null;
     result.className = `res ${status ?? ''}`;
     result.replaceChildren(...[
-      el('div', { className: 'v num' }, format(value)),
-      el('div', { className: 'u num' }, drug.unit),
-      drug.unit === 'u/kg/h' ? el('div', { className: 'u num' }, `${format(value * kg)} u/h`) : null,
+      ...(drug.aptt ? [[format(value), drug.unit], [whole(value * kg), 'u/h']].map(([v, u]) =>
+        el('div', { className: 'pair num' }, el('b', {}, v), el('span', {}, u)))
+        : [el('div', { className: 'v num' }, format(value)), el('div', { className: 'u num' }, drug.unit)]),
       status ? el('div', { className: 'badge' }, ...mixed(badge(drug, status))) : null,
       kg !== null && (kg < 30 || kg > 200) ? el('div', { className: 'badge' }, 'בדוק את המשקל') : null,
       range,
@@ -163,8 +192,11 @@ function calculator(drug) {
     el('div', { className: 'fields' }, ...[
       weight ? el('label', {}, el('span', { className: 'lbl' }, 'משקל (ק"ג)'), weight) : null,
       el('label', {}, el('span', { className: 'lbl' }, ...mixed('קצב (cc/h)')), rate),
+      aptt ? el('label', {}, el('span', { className: 'lbl' }, ...mixed('aPTT חדש')), aptt) : null,
     ].filter(Boolean)),
     result,
+    advice,
+    advice ? line2('ההנחיה לפי aPTT בלבד. באקמו, אימפלה או RRT מטטרים לפי ACT', 'note') : null,
     keypad,
     dateLine(drug),
     drug.pending ? el('div', { className: 'warn' }, ...mixed(`ממתין לאישור רוקח: ${drug.pending}`)) : null,

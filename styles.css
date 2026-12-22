@@ -34,6 +34,14 @@ header{padding-bottom:8px}
 .res.ok .badge{background:#15803d;color:#fff}
 .range{align-self:stretch;border-top:1px solid #00000022;margin-top:6px;padding-top:6px;font-size:16px;font-weight:700;line-height:1.4;white-space:pre-line}
 .range bdi{white-space:nowrap}
+.pair{display:flex;align-items:baseline;gap:8px;line-height:1.1}
+.pair b{font-size:46px;font-weight:800}
+.pair span{font-size:20px}
+.advice{background:var(--card);border:2px solid var(--brand);border-radius:12px;padding:10px 12px;text-align:center;line-height:1.5}
+.advice .big{font-size:21px;font-weight:800}
+.advice.ok{border-color:#15803d;background:#e3f6ea}
+.advice.high{border-color:#b45309;background:#fdf0cd}
+.advice.over{border-color:#b91c1c;background:#fdecec}
 .res .v{font-size:62px;font-weight:800;line-height:1.05}
 .res .u{font-size:18px}
 .res .hint{color:var(--mut);font-size:16px}
