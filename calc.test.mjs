@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DRUGS } from './drugs.js';
-import { dose, concentration, parseNum, rangeStatus, format, apttStep, heparinAdjust } from './calc.js';
+import { dose, concentration, parseNum, rangeStatus, format, apttStep, heparinAdjust, heparinStart } from './calc.js';
 
 const drug = (id) => DRUGS.find((d) => d.id === id);
 const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-6, `${actual} != ${expected}`);
@@ -92,4 +92,9 @@ test('heparin: 80kg, 2cc/h, aPTT 53 gives exactly 1160 u/h before pump rounding'
   const r = heparinAdjust(53, 12.5, 80, 500);
   close(r.units, 1160);
   close(r.cc, 2.32);
+});
+
+test('heparin start: 80 u/kg bolus capped at 10,000u, then 18 u/kg/h', () => {
+  assert.deepEqual(heparinStart(80), { bolusUnits: 6400, unitsPerHour: 1440 });
+  assert.equal(heparinStart(130).bolusUnits, 10000);
 });

@@ -17,7 +17,7 @@ export const DRUGS = [
     rangeText: 'טווח 1-4\nכליות, CrCl 30-60: 0.7-3\nכליות, CrCl 15-30: 0.5-2',
     preps: [prep('1000mg ב-250cc NS', 1000, 250, bag('250cc')), prep('1000mg ב-500cc NS', 1000, 500, bag('500cc'))] },
   { id: 'heparin', name: 'Heparin', date: null, unit: 'u/kg/h',
-    aptt: true, rangeText: 'יעד aPTT 60-90\nהתחלה 18 u/kg/h. לפי ACT אחרי הפרין קודם: 10', pending: 'סתירות בהנחיות ה-ACT בפרוטוקול',
+    aptt: true, rangeText: 'יעד aPTT 60-90', pending: 'סתירות בהנחיות ה-ACT בפרוטוקול',
     preps: [prep('25,000u ב-50cc NS', 25000, 50, bag('25,000u')), prep('12,500u ב-50cc NS', 12500, 50, bag('12,500u')), prep('6,250u ב-50cc NS', 6250, 50, bag('6,250u'))] },
   { id: 'esmolol', name: 'Esmolol', date: null, unit: 'mcg/kg/min', min: 50, max: 300, soft: 200,
     rangeText: 'טווח 50-200, עד 300. אחרי השגת קצב מטרה אפשר להוריד ל-25',

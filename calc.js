@@ -56,3 +56,6 @@ export function heparinAdjust(aptt, ukgh, kg, conc) {
   const bolus = step.bolus * kg;
   return { ...step, newUkgh, units: newUkgh * kg, cc: (newUkgh * kg) / conc, bolusUnits: Math.min(bolus, 10000), capped: bolus > 10000 };
 }
+
+// protocols/heparin.pdf, start of treatment: 80 u/kg bolus (maximum 10,000u), then 18 u/kg/h.
+export const heparinStart = (kg) => ({ bolusUnits: Math.min(80 * kg, 10000), unitsPerHour: 18 * kg });

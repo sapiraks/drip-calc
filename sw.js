@@ -1,5 +1,5 @@
 // Network first, so a corrected dose reaches phones as soon as they are online. Cache is only for no signal.
-const CACHE = 'iccu-v6';
+const CACHE = 'iccu-v7';
 const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'calc.js', 'drugs.js', 'manifest.webmanifest', 'icon-180-red.png', 'icon-192-red.png', 'icon-512-red.png'];
 
 self.addEventListener('install', (e) => {

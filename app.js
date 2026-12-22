@@ -1,5 +1,5 @@
 import { DRUGS, CARDS } from './drugs.js';
-import { dose, concentration, needsWeight, parseNum, rangeStatus, format, heparinAdjust } from './calc.js';
+import { dose, concentration, needsWeight, parseNum, rangeStatus, format, heparinAdjust, heparinStart } from './calc.js';
 
 const main = document.getElementById('main');
 const title = document.getElementById('title');
@@ -166,7 +166,23 @@ function calculator(drug) {
     ].filter(Boolean));
   }
 
+  // Heparin: the starting bolus and rate, worked out as soon as there is a weight.
+  function startText() {
+    if (!drug.aptt) return;
+    const kg = parseNum(weight.value);
+    const two = (n) => Math.round(n * 100) / 100;
+    let lines = ['התחלה: בולוס 80 u/kg (עד 10,000 u), ואז 18 u/kg/h'];
+    if (kg !== null) {
+      const s = heparinStart(kg);
+      const cc = (units, unit) => (prep ? `, שהם ${two(units / concentration(drug, prep))} ${unit}` : '');
+      lines = ['התחלה:', `בולוס ${whole(s.bolusUnits)} u${cc(s.bolusUnits, 'cc')} (80 u/kg)`,
+        `ואז ${whole(s.unitsPerHour)} u/h${cc(s.unitsPerHour, 'cc/h')} (18 u/kg/h)`];
+    }
+    range.replaceChildren(...mixed([drug.rangeText, ...lines, 'בולוס התחלתי לפי החלטת רופא'].join('\n')));
+  }
+
   function update() {
+    startText();
     const value = prep ? dose(drug, prep, rate.value, weight?.value) : null;
     advise(value);
     if (value === null) {
