@@ -43,7 +43,7 @@ function segmented(label, options, selected, onPick) {
 
 // A new patient must never inherit numbers: going back to the list discards them.
 function home() {
-  header('מחשבון טיפות', false);
+  header('CICU Drips', false);
   const row = (item, open, pending) => el('button', { type: 'button', className: 'item', onclick: () => open(item) },
     el('bdi', { dir: 'ltr' }, item.name), pending ? el('span', { className: 'tag' }, 'ממתין לאישור') : null);
   const byName = (a, b) => a.name.localeCompare(b.name);
