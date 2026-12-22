@@ -1,6 +1,6 @@
 // Network first, so a corrected dose reaches phones as soon as they are online. Cache is only for no signal.
-const CACHE = 'iccu-v1';
-const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'calc.js', 'drugs.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'iccu-v2';
+const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'calc.js', 'drugs.js', 'manifest.webmanifest', 'icon-180-red.png', 'icon-192-red.png', 'icon-512-red.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
