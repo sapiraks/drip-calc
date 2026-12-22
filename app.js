@@ -157,6 +157,7 @@ function calculator(drug) {
     advice.replaceChildren(...[
       r.stop ? line2(`עצור את העירוי ל-${r.stop} דקות, ואז:`, 'big') : null,
       r.bolus ? line2(`בולוס ${whole(r.bolusUnits)} u (${r.bolus} u/kg)`, 'big') : null,
+      r.bolus ? line2(`בולוס בנפח: ${Math.round((r.bolusUnits / concentration(drug, prep)) * 100) / 100} cc מהמהול הזה`, 'big') : null,
       r.capped ? line2('הוגבל ל-10,000 u, המקסימום שהפרוטוקול קובע למנת ההתחלה') : null,
       line2(change, 'big'),
       r.delta === 0 ? null : line2(`קצב חדש: ${cc} cc/h`, 'big'),
